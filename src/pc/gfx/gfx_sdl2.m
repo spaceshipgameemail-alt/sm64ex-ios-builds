@@ -127,6 +127,8 @@ const SDL_Scancode scancode_rmapping_nonextended[][2] = {
 @end
 
 @implementation SDL_uikitviewcontroller (SDL_uikitviewcontroller_Extensions)
+- (BOOL)prefersStatusBarHidden { return YES; }
+- (BOOL)prefersHomeIndicatorAutoHidden { return YES; }
 - (UIRectEdge)preferredScreenEdgesDeferringSystemGestures {
     return UIRectEdgeBottom;
 }
@@ -198,6 +200,13 @@ static inline void gfx_sdl_set_vsync(const bool enabled) {
 }
 
 static void gfx_sdl_set_fullscreen(void) {
+#if TARGET_OS_IOS
+    configWindow.fullscreen = true;
+    if (!(SDL_GetWindowFlags(wnd) & SDL_WINDOW_FULLSCREEN)) {
+        SDL_SetWindowFullscreen(wnd, SDL_WINDOW_FULLSCREEN);
+    }
+    return;
+#endif
     if (configWindow.reset)
         configWindow.fullscreen = false;
     if (configWindow.fullscreen == IS_FULLSCREEN())
@@ -228,8 +237,10 @@ static void gfx_sdl_reset_dimension_and_pos(void) {
     int xpos = (configWindow.x == WAPI_WIN_CENTERPOS) ? SDL_WINDOWPOS_CENTERED : configWindow.x;
     int ypos = (configWindow.y == WAPI_WIN_CENTERPOS) ? SDL_WINDOWPOS_CENTERED : configWindow.y;
 
+    #if !TARGET_OS_IOS
     SDL_SetWindowSize(wnd, configWindow.w, configWindow.h);
     SDL_SetWindowPosition(wnd, xpos, ypos);
+    #endif
     // in case vsync changed
     gfx_sdl_set_vsync(configWindow.vsync);
 }
@@ -265,7 +276,9 @@ static void gfx_sdl_init(const char *window_title) {
     ctx = SDL_GL_CreateContext(wnd);
     
     SDL_GL_GetDrawableSize(wnd, &configWindow.w, &configWindow.h);
+#if !TARGET_OS_IOS
     SDL_SetWindowSize(wnd, configWindow.w, configWindow.h);
+#endif
 
     gfx_sdl_set_vsync(configWindow.vsync);
 

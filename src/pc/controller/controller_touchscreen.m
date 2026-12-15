@@ -10,6 +10,7 @@
 #include <PR/gbi.h>
 
 #include "controller_api.h"
+#include "controller_sdl.h"
 #import "controller_touchscreen.h"
 
 #if TARGET_OS_IOS
@@ -194,14 +195,18 @@ void update_touch_controls(void) {
     }
 }
 
+static bool should_hide_touch_controls(void) {
+    if (configTouchMode == 0) return false;
+    if (configTouchMode == 1) return true;
+#ifdef CAPI_SDL2
+    return controller_sdl_is_connected();
+#else
+    return false;
+#endif
+}
+
 void render_touch_controls(void) {
-    [tcvc setTouchControlsHidden:NO];
-    if((get_current_input() != Touch || configTouchMode == 1) && configTouchMode != 0) {
-        [tcvc setTouchControlsHidden:YES];
-        return;
-    }
-    
-    //update_touch_controls();
+    [tcvc setTouchControlsHidden:should_hide_touch_controls()];
 }
 
 static void touchscreen_init(void) {
@@ -224,6 +229,12 @@ void touchscreen_set_imageviews(NSMutableArray *imageViews) {
 }
 
 static void touchscreen_read(OSContPad *pad) {
+    if (should_hide_touch_controls()) {
+        for (int i = 0; i < ControlElementsLength; i++) {
+            if (ControlElements[i].touchID) handle_touch_up(i);
+        }
+        return;
+    }
     for(int i = 0; i < ControlElementsLength; i++) {
         switch (ControlElements[i].type) {
             case Joystick:

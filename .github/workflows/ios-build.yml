@@ -1,0 +1,49 @@
+name: iOS build
+on:
+  push:
+    branches: [ios]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preflight:
+    runs-on: macos-15
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install build tools
+        run: brew install make coreutils ninja cmake
+      - name: Compile iOS dependencies and host tools
+        run: bash scripts/build-iphone.sh --preflight
+  private-ipa:
+    if: github.event_name == 'workflow_dispatch' && github.event.repository.private == true
+    needs: preflight
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install build tools
+        run: brew install make coreutils ninja cmake
+      - name: Get authorized private build input
+        env:
+          ROM_URL: ${{ secrets.AUTHORIZED_ROM_URL }}
+        run: |
+          set -euo pipefail
+          test -n "$ROM_URL" || { echo "Missing authorized private build input"; exit 1; }
+          curl --fail --silent --show-error --proto '=https' "$ROM_URL" -o baserom.us.z64
+      - name: Build unsigned IPA
+        run: bash scripts/build-iphone.sh
+      - name: Save private build output
+        uses: actions/upload-artifact@v4
+        with:
+          name: SM64-iOS-unsigned
+          path: build/SM64-iOS-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 1
+      - name: Clean private build input
+        if: always()
+        run: rm -f baserom.us.z64

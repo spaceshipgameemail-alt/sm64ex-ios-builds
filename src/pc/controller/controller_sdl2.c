@@ -4,6 +4,7 @@
 #include <stdint.h>
 #include <stdbool.h>
 #include <math.h>
+#include <string.h>
 
 #include <SDL2/SDL.h>
 
@@ -39,6 +40,10 @@ static bool init_ok;
 static bool haptics_enabled;
 static SDL_GameController *sdl_cntrl;
 static SDL_Haptic *sdl_haptic;
+
+int controller_sdl_is_connected(void) {
+    return sdl_cntrl != NULL && SDL_GameControllerGetAttached(sdl_cntrl);
+}
 
 static u32 num_joy_binds = 0;
 static u32 num_mouse_binds = 0;
@@ -171,10 +176,12 @@ static void controller_sdl_read(OSContPad *pad) {
     SDL_GameControllerUpdate();
 
     if (sdl_cntrl != NULL && !SDL_GameControllerGetAttached(sdl_cntrl)) {
-        SDL_HapticClose(sdl_haptic);
+        if (sdl_haptic) SDL_HapticClose(sdl_haptic);
         SDL_GameControllerClose(sdl_cntrl);
         sdl_cntrl = NULL;
         sdl_haptic = NULL;
+        memset(joy_buttons, 0, sizeof(joy_buttons));
+        last_joybutton = VK_INVALID;
     }
 
     if (sdl_cntrl == NULL) {
@@ -182,8 +189,10 @@ static void controller_sdl_read(OSContPad *pad) {
             if (SDL_IsGameController(i)) {
                 sdl_cntrl = SDL_GameControllerOpen(i);
                 if (sdl_cntrl != NULL) {
-                    if(strcmp(SDL_GameControllerName(sdl_cntrl), "Remote") == 0) {
+                    const char *name = SDL_GameControllerName(sdl_cntrl);
+                    if(name && strcmp(name, "Remote") == 0) {
                         // Ignore Apple TV remote as a game controller
+                        SDL_GameControllerClose(sdl_cntrl);
                         sdl_cntrl = NULL;
                         continue;
                     }
