@@ -19,7 +19,7 @@ ln -sfn "$work/SDL/include" "$work/include/SDL2"
 lib="$(find "$work/sdl-build" -name libSDL2.a -print -quit)"
 test -n "$lib"
 cp "$lib" "$work/lib/libSDL2.a"
-xcrun lipo -verify_arch arm64 "$work/lib/libSDL2.a"
+xcrun lipo "$work/lib/libSDL2.a" -verify_arch arm64
 gmake -C tools -j2 CC=clang CXX=clang++
 if [[ "${1:-}" == "--preflight" ]]; then
   echo "iOS SDL2 and host tools built; game assets not used."
@@ -67,7 +67,7 @@ cat > "$app/Info.plist" <<'PLIST'
 </dict></plist>
 PLIST
 plutil -lint "$app/Info.plist"
-xcrun lipo -verify_arch arm64 "$app/sm64ios"
+xcrun lipo "$app/sm64ios" -verify_arch arm64
 (cd "$stage" && zip -qry "$root/build/SM64-iOS-unsigned.ipa" Payload)
 unzip -tq "$root/build/SM64-iOS-unsigned.ipa"
 echo "Local unsigned IPA: build/SM64-iOS-unsigned.ipa"
