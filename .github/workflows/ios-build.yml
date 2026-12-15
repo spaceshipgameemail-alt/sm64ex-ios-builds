@@ -14,7 +14,19 @@ jobs:
         with:
           persist-credentials: false
       - name: Install build tools
-        run: brew install make coreutils ninja cmake
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: '1'
+          HOMEBREW_NO_INSTALL_UPGRADE: '1'
+          HOMEBREW_NO_INSTALL_CLEANUP: '1'
+        run: |
+          set -euo pipefail
+          command -v gmake >/dev/null || brew install make
+          command -v ninja
+          command -v cmake
+          gmake --version
+          cmake --version
+          ninja --version
+          xcodebuild -version
       - name: Compile iOS dependencies and host tools
         run: bash scripts/build-iphone.sh --preflight
   private-ipa:
@@ -27,7 +39,26 @@ jobs:
         with:
           persist-credentials: false
       - name: Install build tools
-        run: brew install make coreutils ninja cmake
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: '1'
+          HOMEBREW_NO_INSTALL_UPGRADE: '1'
+          HOMEBREW_NO_INSTALL_CLEANUP: '1'
+        run: |
+          set -euo pipefail
+          command -v gmake >/dev/null || brew install make
+          command -v ninja
+          command -v cmake
+          gmake --version
+          cmake --version
+          ninja --version
+          xcodebuild -version
+      - name: Install GNU coreutils if needed for full build
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: '1'
+          HOMEBREW_NO_INSTALL_UPGRADE: '1'
+          HOMEBREW_NO_INSTALL_CLEANUP: '1'
+        run: |
+          command -v gcp >/dev/null || brew install coreutils
       - name: Get authorized private build input
         env:
           ROM_URL: ${{ secrets.AUTHORIZED_ROM_URL }}
